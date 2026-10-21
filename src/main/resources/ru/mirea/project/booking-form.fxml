@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.project.controller.BookingFormController" spacing="8" prefWidth="420" styleClass="page">
+    <Label text="Данные тренировки" styleClass="title"/>
+    <Label text="Клиент *"/><ComboBox fx:id="client" maxWidth="Infinity" promptText="Выберите клиента"/>
+    <Label text="Название тренировки *"/><TextField fx:id="trainingName"/>
+    <Label text="ФИО тренера * (до 120 символов)"/><TextField fx:id="coach"/>
+    <Label text="Дата *"/><DatePicker fx:id="date" editable="false" maxWidth="Infinity"/>
+    <Label text="Время * (ЧЧ:ММ)"/><TextField fx:id="time"/>
+    <Label text="Длительность * (30–240 минут)"/><TextField fx:id="duration" promptText="60"/>
+    <Label text="Категория *"/><TextField fx:id="category" promptText="Например, YOGA или STRENGTH"/>
+    <Label text="Статус *"/><ComboBox fx:id="status" maxWidth="Infinity"/>
+    <Label text="Новая тренировка создаётся со статусом «Запланирована»." wrapText="true"/>
+</VBox>

@@ -1,0 +1,110 @@
+КОМАНДЫ ЗАПУСКА ПРОЕКТА — WINDOWS / POWERSHELL
+
+1. ОБЫЧНЫЙ ЗАПУСК НА ТВОЁМ КОМПЬЮТЕРЕ
+
+Открой терминал PowerShell и выполни:
+
+Set-Location C:\workspace\fitness-booking
+mvn javafx:run
+
+Всё. Откроется JavaFX-приложение с базой sportclub.
+PostgreSQL 18 должна быть запущена. Подключение уже записано в локальный
+database.properties: localhost:5432, база sportclub, пользователь postgres.
+Пароль уже сохранён. Вводить его при каждом запуске не нужно.
+Не запускай SQL создания таблиц в своей существующей базе.
+
+Ещё проще: дважды нажми «Запустить.bat» в папке проекта.
+Или из PowerShell:
+
+Set-Location C:\workspace\fitness-booking
+.\Запустить.bat
+
+Выбери один способ запуска — выполнять оба подряд не нужно.
+Для закрытия приложения нажми крестик его окна.
+
+2. КОМАНДЫ, КОТОРЫЕ Я ИСПОЛЬЗОВАЛ ДЛЯ ПРОВЕРКИ
+
+Проверка инструментов:
+java -version
+mvn -version
+
+Компиляция:
+mvn -q compile
+
+Автоматические тесты:
+mvn -q test
+
+Сборка JAR с тестами:
+mvn package
+
+Когда тесты уже проверены отдельно, упаковка без повторного запуска тестов:
+mvn -B -DskipTests package
+
+Сам запуск окна:
+mvn javafx:run
+
+Флаг -q уменьшает вывод. Флаг -B отключает интерактивный формат Maven.
+package создаёт файл в target. Само приложение запускай через javafx:run
+или BAT: обычный JAR не содержит внутри всех зависимостей JavaFX.
+
+Проверка подключения к настоящей базе только на чтение:
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -h localhost -p 5432 -U postgres -d sportclub -W -X -c 'SELECT current_database(); SELECT count(*) FROM members; SELECT count(*) FROM training_registrations;'
+
+psql попросит пароль. Введи свой пароль PostgreSQL; символы могут не отображаться.
+Эта команда ничего не создаёт, не удаляет и не изменяет.
+
+3. ОТДЕЛЬНЫЕ ИНТЕГРАЦИОННЫЕ ТЕСТЫ JDBC — НЕ ОБЫЧНЫЙ ЗАПУСК
+
+Для проверки SQL я использовал отдельный временный PostgreSQL-контейнер.
+Рабочая sportclub на порту 5432 не используется этими командами.
+Нужен запущенный Docker Desktop, свободный порт 55439 и свободное имя контейнера.
+
+Set-Location C:\workspace\fitness-booking
+docker run --rm -d --name fitness-sportclub-check -e POSTGRES_PASSWORD=fitness_test_only -e POSTGRES_DB=sportclub -p 127.0.0.1:55439:5432 postgres:16-alpine
+
+Проверь готовность (если ещё не готово, повтори):
+docker exec fitness-sportclub-check pg_isready -U postgres -d sportclub
+
+Загрузи схему и данные ТОЛЬКО в этот тестовый контейнер:
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+Get-Content -Raw -Encoding UTF8 db/01-schema.sql | docker exec -i fitness-sportclub-check psql -U postgres -d sportclub -v ON_ERROR_STOP=1
+Get-Content -Raw -Encoding UTF8 db/02-demo.sql | docker exec -i fitness-sportclub-check psql -U postgres -d sportclub -v ON_ERROR_STOP=1
+
+Запусти все тесты, включая JDBC:
+$env:FITNESS_TEST_DB_URL = 'jdbc:postgresql://localhost:55439/sportclub'
+$env:FITNESS_TEST_DB_USER = 'postgres'
+$env:FITNESS_TEST_DB_PASSWORD = 'fitness_test_only'
+mvn test
+Remove-Item Env:FITNESS_TEST_DB_URL
+Remove-Item Env:FITNESS_TEST_DB_USER
+Remove-Item Env:FITNESS_TEST_DB_PASSWORD
+
+Останови временный контейнер; --rm удалит именно его:
+docker stop fitness-sportclub-check
+
+fitness_test_only — пароль одноразовой тестовой базы, а не пароль твоей рабочей БД.
+Обычный mvn test без FITNESS_TEST_DB_URL пропускает интеграционный тест БД.
+
+4. DOCKER ИЗ ТРЕБОВАНИЙ ПРЕПОДАВАТЕЛЯ
+
+В проекте есть compose.yaml для новой демонстрационной PostgreSQL.
+Он не нужен для обычного запуска с уже установленной PostgreSQL 18.
+Для отдельного демонстрационного развёртывания:
+
+Copy-Item .env.example .env
+notepad .env
+
+В .env укажи пароль и другой свободный порт, например POSTGRES_PORT=55440,
+потому что 5432 уже занят твоей рабочей PostgreSQL.
+
+docker compose up -d --wait
+docker compose ps
+docker compose logs postgres
+
+Остановка с сохранением именованного тома:
+docker compose down
+
+Собственное приложение подключается к PostgreSQL через JDBC.
+Отдельное требование развернуть преподавательский архив с backend и Android
+остаётся отдельным: сам архив не приложен. Наш compose не заменяет его.
+Не меняй подключение к рабочей sportclub ради обычного запуска.

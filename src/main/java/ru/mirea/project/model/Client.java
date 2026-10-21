@@ -1,31 +1,23 @@
 package ru.mirea.project.model;
-
 public class Client {
-    private int id;
-    private String fullName;
-    private String phone;
-    private String email;
-
-    public Client() {}
-
-    public Client(int id, String fullName, String phone, String email) {
-        this.id = id;
-        this.fullName = fullName;
-        this.phone = phone;
-        this.email = email;
+    private long id;
+    private final String fullName;
+    private final String phone;
+    private final String email;
+    private final String membershipType;
+    private final boolean active;
+    public Client(long id, String fullName, String phone, String email) {
+        this(id, fullName, phone, email, "BASIC", true);
     }
-
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    public Client(long id, String fullName, String phone, String email, String membershipType, boolean active) {
+        this.id = id; this.fullName = fullName; this.phone = phone; this.email = email;
+        this.membershipType = membershipType; this.active = active;
+    }
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
     public String getFullName() { return fullName; }
-    public void setFullName(String fullName) { this.fullName = fullName; }
     public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
-    @Override
-    public String toString() {
-        return "Клиент [id=" + id + ", имя=" + fullName + ", телефон=" + phone + "]";
-    }
+    public String getMembershipType() { return membershipType; }
+    public boolean isActive() { return active; }
 }

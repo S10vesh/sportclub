@@ -1,5 +1,8 @@
-   target/
-   .vscode/
-   *.class
-   *.log
-   .DS_Store
+target/
+.vscode/
+*.class
+*.log
+.DS_Store
+database.properties
+.env
+.vs/

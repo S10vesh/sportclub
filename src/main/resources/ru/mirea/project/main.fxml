@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.project.controller.MainController" fx:id="content" spacing="12" styleClass="page">
+    <Label text="Запись на тренировки" styleClass="title"/>
+    <FlowPane hgap="8" vgap="8">
+        <Button text="Добавить" onAction="#add" styleClass="primary"/>
+        <Button text="Редактировать" onAction="#edit"/>
+        <Button text="Удалить" onAction="#delete"/>
+        <Button text="Обновить" onAction="#refresh"/>
+        <Button text="Статистика" onAction="#statistics"/>
+        <Button text="Экспорт Excel" onAction="#export"/>
+    </FlowPane>
+    <Label text="Поиск по тренировке, категории, клиенту, тренеру или контактам"/>
+    <TextField fx:id="search" promptText="Введите текст для поиска"/>
+    <FlowPane hgap="8" vgap="8">
+        <Label text="Статус:"/><ComboBox fx:id="statusFilter" prefWidth="180"/>
+        <Label text="Клиент:"/><ComboBox fx:id="clientFilter" prefWidth="320"/>
+        <Button text="Сбросить" onAction="#reset"/>
+    </FlowPane>
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="clientColumn" text="Клиент" prefWidth="240"/>
+            <TableColumn fx:id="trainingColumn" text="Тренировка" prefWidth="190"/>
+            <TableColumn fx:id="coachColumn" text="Тренер" prefWidth="240"/>
+            <TableColumn fx:id="dateColumn" text="Дата и время" prefWidth="180"/>
+            <TableColumn fx:id="statusColumn" text="Статус" prefWidth="170"/>
+            <TableColumn fx:id="durationColumn" text="Минут" prefWidth="85"/>
+            <TableColumn fx:id="categoryColumn" text="Категория" prefWidth="120"/>
+        </columns>
+    </TableView>
+    <Label fx:id="clientDetails" wrapText="true" styleClass="details"/>
+    <Label fx:id="summary" wrapText="true"/>
+</VBox>

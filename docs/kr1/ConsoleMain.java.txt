@@ -1,0 +1,256 @@
+package ru.mirea.project;
+
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Scanner;
+
+import ru.mirea.project.exception.BusinessException;
+import ru.mirea.project.exception.EntityNotFoundException;
+import ru.mirea.project.model.Booking;
+import ru.mirea.project.model.BookingStatus;
+import ru.mirea.project.repository.JdbcBookingRepository;
+import ru.mirea.project.repository.JdbcClientRepository;
+import ru.mirea.project.service.BookingService;
+import ru.mirea.project.util.DatabaseManager;
+import ru.mirea.project.util.ExcelExporter;
+
+public class ConsoleMain {
+    private static final Scanner scanner = new Scanner(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+    private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    public static void main(String[] args) {
+        try {
+            System.setOut(new PrintStream(System.out, true, "UTF-8"));
+            System.setErr(new PrintStream(System.err, true, "UTF-8"));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        try (Connection conn = DatabaseManager.getConnection()) {
+            JdbcClientRepository clientRepo = new JdbcClientRepository(conn);
+            JdbcBookingRepository bookingRepo = new JdbcBookingRepository(conn);
+            BookingService bookingService = new BookingService(bookingRepo, clientRepo);
+
+            boolean exit = false;
+            while (!exit) {
+                printMenu();
+                int choice = readIntInput("Выберите действие: ");
+                switch (choice) {
+                    case 1 -> createBookingUI(bookingService);
+                    case 2 -> showAllBookingsUI(bookingService);
+                    case 3 -> getBookingByIdUI(bookingService);
+                    case 4 -> updateBookingStatusUI(bookingService);
+                    case 5 -> deleteBookingUI(bookingService);
+                    case 6 -> searchUI(bookingService);
+                    case 7 -> filterUI(bookingService);
+                    case 8 -> sortUI(bookingService);
+                    case 9 -> bookingService.printStatistics();
+                    case 10 -> exportUI(bookingService);
+                    case 0 -> {
+                        exit = true;
+                        System.out.println("Выход из программы. До свидания!");
+                    }
+                    default -> System.out.println("Ошибка: Неверный пункт меню!");
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Критическая ошибка работы с БД: " + e.getMessage());
+        }
+    }
+
+    private static void printMenu() {
+        System.out.println("\n==================================================================");
+        System.out.println("     СИСТЕМА УПРАВЛЕНИЯ СПОРТИВНЫМ КЛУБОМ: ЗАПИСЬ НА ТРЕНИРОВКИ   ");
+        System.out.println("==================================================================");
+        System.out.println("1. Создать новую запись");
+        System.out.println("2. Вывести все записи");
+        System.out.println("3. Получить запись по ID");
+        System.out.println("4. Изменить статус записи");
+        System.out.println("5. Удалить запись");
+        System.out.println("6. Поиск записей");
+        System.out.println("7. Фильтрация записей");
+        System.out.println("8. Сортировка записей");
+        System.out.println("9. Статистика");
+        System.out.println("10. Экспорт данных в Excel");
+        System.out.println("0. Выход");
+    }
+
+    private static void createBookingUI(BookingService service) {
+        try {
+            int clientId = readIntInput("Введите ID клиента: ");
+            System.out.print("Введите ФИО тренера: ");
+            String coach = scanner.nextLine().trim();
+
+            LocalDateTime date = readDateInput("Введите дату и время (формат: гггг-ММ-дд чч:мм): ");
+            double price = readDoubleInput("Введите цену (руб): ");
+
+            Booking booking = new Booking(0, clientId, coach, date, BookingStatus.PLANNED, price);
+            Booking created = service.createBooking(booking);
+            System.out.println("Успешно создано: " + created);
+        } catch (BusinessException | EntityNotFoundException e) {
+            System.out.println("Ошибка бизнес-логики: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Ошибка при создании: " + e.getMessage());
+        }
+    }
+
+    private static void showAllBookingsUI(BookingService service) {
+        List<Booking> list = service.getAll();
+        if (list.isEmpty()) {
+            System.out.println("Записи отсутствуют.");
+        } else {
+            System.out.println("\n--- Список всех записей ---");
+            list.forEach(System.out::println);
+        }
+    }
+
+    private static void getBookingByIdUI(BookingService service) {
+        try {
+            int id = readIntInput("Введите ID записи: ");
+            System.out.println("Найдена запись: " + service.getById(id));
+        } catch (EntityNotFoundException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private static void updateBookingStatusUI(BookingService service) {
+        try {
+            int id = readIntInput("Введите ID записи: ");
+            System.out.println("Выберите новый статус:");
+            System.out.println("1. COMPLETED (Завершена)");
+            System.out.println("2. CANCELLED (Отменена)");
+            int stChoice = readIntInput("Ваш выбор: ");
+
+            BookingStatus status = switch (stChoice) {
+                case 1 -> BookingStatus.COMPLETED;
+                case 2 -> BookingStatus.CANCELLED;
+                default -> null;
+            };
+
+            if (status == null) {
+                System.out.println("Некорректный выбор статуса!");
+                return;
+            }
+
+            Booking updated = service.updateStatus(id, status);
+            System.out.println("Статус успешно обновлен: " + updated);
+        } catch (BusinessException | EntityNotFoundException e) {
+            System.out.println("Ошибка изменения статуса: " + e.getMessage());
+        }
+    }
+
+    private static void deleteBookingUI(BookingService service) {
+        try {
+            int id = readIntInput("Введите ID записи для удаления: ");
+            if (service.delete(id)) {
+                System.out.println("Запись с ID " + id + " успешно удалена.");
+            }
+        } catch (EntityNotFoundException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+    }
+
+    private static void searchUI(BookingService service) {
+        System.out.println("\n--- Поиск записей ---");
+        System.out.println("1. Поиск по ФИО тренера");
+        System.out.println("2. Поиск по ID клиента");
+        int opt = readIntInput("Выберите тип поиска: ");
+
+        switch (opt) {
+            case 1 -> {
+                System.out.print("Введите ФИО тренера (или часть): ");
+                String coach = scanner.nextLine().trim();
+                List<Booking> res = service.searchByCoach(coach);
+                if (res.isEmpty()) System.out.println("Записи не найдены.");
+                else res.forEach(System.out::println);
+            }
+            case 2 -> {
+                int cid = readIntInput("Введите ID клиента: ");
+                List<Booking> res = service.searchByClientId(cid);
+                if (res.isEmpty()) System.out.println("Записи не найдены.");
+                else res.forEach(System.out::println);
+            }
+            default -> System.out.println("Неверный вариант поиска!");
+        }
+    }
+
+    private static void filterUI(BookingService service) {
+        System.out.println("\n--- Фильтрация записей ---");
+        System.out.println("1. Только запланированные (PLANNED)");
+        System.out.println("2. Только завершенные (COMPLETED)");
+        System.out.println("3. По диапазону стоимости");
+        int opt = readIntInput("Выберите фильтр: ");
+
+        switch (opt) {
+            case 1 -> service.filterByStatus(BookingStatus.PLANNED).forEach(System.out::println);
+            case 2 -> service.filterByStatus(BookingStatus.COMPLETED).forEach(System.out::println);
+            case 3 -> {
+                double min = readDoubleInput("Минимальная цена: ");
+                double max = readDoubleInput("Максимальная цена: ");
+                service.filterByPriceRange(min, max).forEach(System.out::println);
+            }
+            default -> System.out.println("Неверный вариант фильтрации!");
+        }
+    }
+
+    private static void sortUI(BookingService service) {
+        System.out.println("\n--- Сортировка записей ---");
+        System.out.println("1. По дате тренировки (сначала ближние)");
+        System.out.println("2. По цене (по убыванию)");
+        int opt = readIntInput("Выберите способ сортировки: ");
+
+        switch (opt) {
+            case 1 -> service.sortByDateAsc().forEach(System.out::println);
+            case 2 -> service.sortByPriceDesc().forEach(System.out::println);
+            default -> System.out.println("Неверный вариант сортировки!");
+        }
+    }
+
+    private static void exportUI(BookingService service) {
+        try {
+            ExcelExporter.exportBookingsToExcel(service.getAll(), "bookings_report.xlsx");
+            System.out.println("Успешно! Файл 'bookings_report.xlsx' сохранен.");
+        } catch (Exception e) {
+            System.out.println("Ошибка экспорта в Excel: " + e.getMessage());
+        }
+    }
+
+    private static int readIntInput(String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                return Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Ошибка: Введите целое число!");
+            }
+        }
+    }
+
+    private static double readDoubleInput(String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                return Double.parseDouble(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.println("Ошибка: Введите число!");
+            }
+        }
+    }
+
+    private static LocalDateTime readDateInput(String prompt) {
+        while (true) {
+            try {
+                System.out.print(prompt);
+                return LocalDateTime.parse(scanner.nextLine().trim(), formatter);
+            } catch (DateTimeParseException e) {
+                System.out.println("Ошибка ввода даты! Используйте формат гггг-ММ-дд чч:мм (например, 2026-12-01 10:30)");
+            }
+        }
+    }
+}
