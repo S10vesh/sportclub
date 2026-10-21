@@ -1,8 +1,0 @@
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\Main.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\model\Booking.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\model\Client.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\repository\BookingRepository.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\repository\ClientRepository.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\repository\JdbcBookingRepository.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\repository\JdbcClientRepository.java
-D:\ПРОЕКТЫ\fitness-booking\src\main\java\ru\mirea\project\util\src\main\java\ru\mirea\project\util\DatabaseManager.java
