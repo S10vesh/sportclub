@@ -1,0 +1,6 @@
+# Copy to mail.properties next to pom.xml. Never commit mail.properties.
+# Use a Mail.ru external application password, NOT your normal password.
+# Supported providers: mailru (SSL 465), gmail (STARTTLS 587).
+MAIL_PROVIDER=mailru
+MAIL_USERNAME=
+MAIL_APP_PASSWORD=

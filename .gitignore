@@ -4,5 +4,14 @@ target/
 *.log
 .DS_Store
 database.properties
+mail.properties
 .env
 .vs/
+.verification/
+backend/node_modules/
+backend/test-results/
+
+android-client/.gradle/
+android-client/.idea/
+android-client/local.properties
+android-client/**/build/

@@ -21,6 +21,8 @@ import java.util.*;
 import java.util.function.Consumer;
 
 public class MainController {
+    @FXML private TableView<Client> clientsTable;
+    @FXML private TableColumn<Client, String> nameColumn, phoneColumn, emailColumn, membershipColumn, activeColumn;
     @FXML private TableView<Booking> table;
     @FXML private TableColumn<Booking, String> clientColumn, coachColumn, statusColumn, trainingColumn, categoryColumn;
     @FXML private TableColumn<Booking, LocalDateTime> dateColumn;
@@ -34,7 +36,15 @@ public class MainController {
     private final FilteredList<Booking> filtered = new FilteredList<>(rows);
     private List<Client> clients = List.of();
     private final Map<Long, Client> clientsById = new HashMap<>();
+    private final ru.mirea.project.service.EmailVerificationService emailVerification =
+            new ru.mirea.project.service.EmailVerificationService(new ru.mirea.project.service.GmailEmailSender());
     @FXML public void initialize() {
+        nameColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getFullName()));
+        phoneColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getPhone()));
+        emailColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getEmail()));
+        membershipColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getMembershipType()));
+        activeColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().isActive() ? "Да" : "Нет"));
+        clientsTable.setPlaceholder(new Label("Клиентов пока нет."));
         clientColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(clientName(c.getValue())));
         coachColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getCoachName()));
         trainingColumn.setCellValueFactory(c -> new ReadOnlyObjectWrapper<>(c.getValue().getTrainingName()));
@@ -93,14 +103,88 @@ public class MainController {
     }
     private void display(Snapshot data) {
         Client selectedClient = clientFilter.getValue();
+        Client selectedRow = clientsTable.getSelectionModel().getSelectedItem();
         clients = data.clients(); clientsById.clear(); clients.forEach(c -> clientsById.put(c.getId(), c));
         clientFilter.getItems().clear(); clientFilter.getItems().add(null); clientFilter.getItems().addAll(clients);
         clientFilter.setValue(selectedClient == null ? null : clientsById.get(selectedClient.getId()));
+        clientsTable.getItems().setAll(clients); clientsTable.sort();
+        if (selectedRow != null) clientsTable.getSelectionModel().select(clientsById.get(selectedRow.getId()));
         rows.setAll(data.bookings()); filter(); showClient(table.getSelectionModel().getSelectedItem());
     }
     @FXML public void refresh() { background(() -> { try (Connection c = DatabaseManager.getConnection()) { return load(c); } }, this::display); }
     private BookingService service(Connection c) { return new BookingService(new JdbcBookingRepository(c), new JdbcClientRepository(c)); }
     @FXML private void add() { editForm(null); }
+    @FXML private void deleteClient() {
+        Client client = selectedClient();
+        if (client == null) return;
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Удалить клиента «" + client.getFullName() + "»?\nТелефон: " + client.getPhone()
+                            + "\nКлиента можно удалить, только если у него нет записей на тренировки.",
+                    ButtonType.YES, ButtonType.NO);
+            confirm.initOwner(content.getScene().getWindow());
+            confirm.setHeaderText("Подтверждение удаления клиента");
+            if (confirm.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) return;
+            background(() -> {
+                try (Connection c = DatabaseManager.getConnection()) {
+                    new ru.mirea.project.service.ClientService(new JdbcClientRepository(c)).deleteClient(client.getId());
+                }
+                return true;
+            }, deleted -> refresh());
+    }
+    private Client selectedClient() {
+        Client client = clientsTable.getSelectionModel().getSelectedItem();
+        if (client == null) Dialogs.message(Alert.AlertType.INFORMATION, content.getScene().getWindow(),
+                "Выбор клиента", "Сначала выберите клиента в таблице.").show();
+        return client;
+    }
+    @FXML private void addClient() { clientForm(null); }
+    @FXML private void editClient() {
+        Client client = selectedClient();
+        if (client != null) clientForm(client);
+    }
+    private void clientForm(Client original) {
+        try {
+            FXMLLoader loader = new FXMLLoader(Main.class.getResource("client-form.fxml"));
+            Parent form = loader.load();
+            ClientFormController controller = loader.getController();
+            controller.populate(original);
+            controller.configureVerification(emailVerification);
+            Dialog<Void> dialog = new Dialog<>();
+            dialog.initOwner(content.getScene().getWindow());
+            dialog.setTitle(original == null ? "Добавить клиента" : "Редактировать клиента");
+            dialog.getDialogPane().setContent(form);
+            dialog.getDialogPane().getStylesheets().add(Main.class.getResource("style.css").toExternalForm());
+            ButtonType save = new ButtonType("Сохранить", ButtonBar.ButtonData.OK_DONE);
+            dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
+            dialog.setOnCloseRequest(e -> { if (dialog.getDialogPane().isDisable()) e.consume(); });
+            dialog.setOnHidden(e -> controller.close());
+            dialog.getDialogPane().lookupButton(save).addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+                event.consume();
+                if (controller.isSending()) return;
+                Client value = controller.read();
+                boolean requireCode = controller.needsVerification();
+                UUID ticket = controller.verificationTicket();
+                String code = controller.enteredCode();
+                dialog.getDialogPane().setDisable(true);
+                background(() -> {
+                    try (Connection c = DatabaseManager.getConnection()) {
+                        var service = new ru.mirea.project.service.ClientService(new JdbcClientRepository(c));
+                        java.util.function.Supplier<Client> saveClient = () -> original == null
+                                ? service.createClient(value) : service.updateClient(value);
+                        return requireCode ? emailVerification.verifyAndSave(ticket, value.getEmail(), code, saveClient)
+                                : saveClient.get();
+                    }
+                }, saved -> {
+                    dialog.getDialogPane().setDisable(false); dialog.close();
+                    refresh();
+                    javafx.application.Platform.runLater(() -> Dialogs.message(Alert.AlertType.INFORMATION,
+                            content.getScene().getWindow(), "Клиент сохранён",
+                            "Клиент «" + saved.getFullName() + "» сохранён.").show());
+                }, () -> dialog.getDialogPane().setDisable(false));
+            });
+            dialog.showAndWait();
+        } catch (Exception e) { Dialogs.error(e); }
+    }
     @FXML private void edit() { Booking b = selected(); if (b != null) editForm(b); }
     private Booking selected() {
         Booking b = table.getSelectionModel().getSelectedItem();
@@ -112,7 +196,7 @@ public class MainController {
             FXMLLoader loader = new FXMLLoader(Main.class.getResource("booking-form.fxml"));
             Parent form = loader.load();
             BookingFormController controller = loader.getController(); controller.populate(clients, booking);
-            Dialog<Void> dialog = new Dialog<>(); dialog.initOwner(table.getScene().getWindow());
+            Dialog<Void> dialog = new Dialog<>(); dialog.initOwner(content.getScene().getWindow());
             dialog.setTitle(booking == null ? "Новая запись" : "Редактирование записи");
             dialog.getDialogPane().setContent(form);
             dialog.getDialogPane().getStylesheets().add(Main.class.getResource("style.css").toExternalForm());
@@ -155,7 +239,7 @@ public class MainController {
         FileChooser chooser = new FileChooser(); chooser.setTitle("Экспорт текущей таблицы");
         chooser.setInitialFileName("bookings_report.xlsx");
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel (*.xlsx)", "*.xlsx"));
-        File file = chooser.showSaveDialog(table.getScene().getWindow()); if (file == null) return;
+        File file = chooser.showSaveDialog(content.getScene().getWindow()); if (file == null) return;
         List<Booking> snapshot = List.copyOf(table.getItems());
         background(() -> { ExcelExporter.exportBookingsToExcel(snapshot, file.getAbsolutePath()); return file; },
                 saved -> { Alert a = new Alert(Alert.AlertType.INFORMATION, "Экспортировано записей: " + snapshot.size() + "\n" + saved); a.setHeaderText("Файл сохранён"); a.showAndWait(); });

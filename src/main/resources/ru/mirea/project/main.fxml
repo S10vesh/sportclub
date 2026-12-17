@@ -2,9 +2,11 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.project.controller.MainController" fx:id="content" spacing="12" styleClass="page">
+    <TabPane fx:id="tabs" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE"><tabs>
+    <Tab text="Тренировки"><content><VBox spacing="12">
     <Label text="Запись на тренировки" styleClass="title"/>
     <FlowPane hgap="8" vgap="8">
-        <Button text="Добавить" onAction="#add" styleClass="primary"/>
+        <Button text="Добавить тренировку" onAction="#add" styleClass="primary"/>
         <Button text="Редактировать" onAction="#edit"/>
         <Button text="Удалить" onAction="#delete"/>
         <Button text="Обновить" onAction="#refresh"/>
@@ -31,4 +33,23 @@
     </TableView>
     <Label fx:id="clientDetails" wrapText="true" styleClass="details"/>
     <Label fx:id="summary" wrapText="true"/>
+</VBox></content></Tab>
+    <Tab text="Клиенты"><content><VBox spacing="12">
+        <Label text="Клиенты" styleClass="title"/>
+        <FlowPane hgap="8" vgap="8">
+            <Button text="Добавить клиента" onAction="#addClient"/>
+            <Button text="Редактировать клиента" onAction="#editClient"/>
+            <Button text="Удалить клиента" onAction="#deleteClient"/>
+            <Button text="Обновить" onAction="#refresh"/>
+        </FlowPane>
+        <TableView fx:id="clientsTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="ФИО" prefWidth="300"/>
+                <TableColumn fx:id="phoneColumn" text="Телефон" prefWidth="180"/>
+                <TableColumn fx:id="emailColumn" text="Email" prefWidth="240"/>
+                <TableColumn fx:id="membershipColumn" text="Абонемент" prefWidth="130"/>
+                <TableColumn fx:id="activeColumn" text="Активен" prefWidth="100"/>
+            </columns>
+        </TableView>
+    </VBox></content></Tab></tabs></TabPane>
 </VBox>

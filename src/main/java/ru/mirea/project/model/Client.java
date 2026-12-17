@@ -20,4 +20,5 @@ public class Client {
     public String getEmail() { return email; }
     public String getMembershipType() { return membershipType; }
     public boolean isActive() { return active; }
+    @Override public String toString() { return fullName + " — " + phone; }
 }

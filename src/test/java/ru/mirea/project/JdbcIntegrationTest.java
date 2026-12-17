@@ -29,11 +29,13 @@ class JdbcIntegrationTest {
                 assertEquals("Другой тренер", service.getById(b.getId()).getCoachName());
                 assertEquals(90,service.getById(b.getId()).getDurationMinutes());
                 assertFalse(bookings.findByClientId(client.getId()).isEmpty());
-                assertThrows(RuntimeException.class, () -> clients.deleteById(client.getId()));
+                assertThrows(ru.mirea.project.exception.BusinessException.class, () -> clients.deleteById(client.getId()));
                 c.rollback();
                 Client second = clients.save(new Client(0,"Для удаления","456","delete@example.org"));
                 Booking removable = service.createBooking(new Booking(0,second.getId(),"Йога","Тренер",LocalDateTime.now().plusDays(5),BookingStatus.PLANNED,60,"YOGA"));
                 assertTrue(service.delete(removable.getId())); assertTrue(bookings.findById(removable.getId()).isEmpty());
+                new ru.mirea.project.service.ClientService(clients).deleteClient(second.getId());
+                assertTrue(clients.findById(second.getId()).isEmpty());
             } finally { c.rollback(); }
         }
     }

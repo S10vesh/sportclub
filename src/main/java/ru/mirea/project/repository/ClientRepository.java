@@ -6,6 +6,7 @@ import java.util.Optional;
 
 public interface ClientRepository {
     Client save(Client client);
+    Client update(Client client);
     Optional<Client> findById(long id);
     List<Client> findAll();
     boolean deleteById(long id);

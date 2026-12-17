@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b2a">
+  <title>Пульс — запись на тренировки</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="/styles.css">
+  <script src="/client.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<section id="login-screen" class="login-layout">
+  <div class="login-story"><div class="wordmark"><span class="logo">п</span> пульс<span class="wordmark-light"> / клуб</span></div>
+    <div><p class="eyebrow">ДВИЖЕНИЕ НАЧИНАЕТСЯ ЗДЕСЬ</p><h1>Меньше рутины.<br>Больше движения.</h1>
+    <p class="story-copy">Тренировки, клиенты и расписание.<br>Всё, что нужно вашей команде, в одном месте.</p></div>
+    <p class="story-footer">Система записи на тренировки · sportclub</p>
+  </div>
+  <div class="login-panel"><form id="login-form" class="login-card"><p class="eyebrow green">РАБОЧЕЕ ПРОСТРАНСТВО</p>
+    <h2>С возвращением</h2><p class="muted">Войдите в учетную запись клуба.</p>
+    <label>Email<input type="email" name="email" autocomplete="username" required maxlength="120" placeholder="name@example.org"></label>
+    <label>Пароль<input type="password" name="password" autocomplete="current-password" required maxlength="72"></label>
+    <p id="login-error" class="error-text" role="alert"></p><button type="submit" class="primary wide">Войти в систему <span>→</span></button>
+    <button type="button" id="register-button" class="wide register-button">Создать аккаунт клиента <span>→</span></button>
+    <p class="caption">Клиентам доступна самостоятельная регистрация.<br>Учетные записи сотрудников выдает администратор.</p>
+  </form></div>
+</section>
+<div id="workspace" hidden>
+  <aside class="sidebar"><a href="/" class="wordmark"><span class="logo">п</span> пульс</a><p class="sidebar-label">УПРАВЛЕНИЕ КЛУБОМ</p>
+    <nav aria-label="Разделы"><button data-nav="bookings" data-staff>◫ <span>Записи на тренировки</span></button>
+    <button data-nav="members" data-staff>◎ <span>Клиенты</span></button><button data-nav="analytics" data-staff>▥ <span>Аналитика</span></button>
+    <button data-nav="shop" data-client hidden>◇ <span>Купить абонемент</span></button><button data-nav="my-memberships" data-client hidden>▣ <span>Мои абонементы</span></button>
+    <button data-nav="my-orders" data-client hidden>≡ <span>Мои покупки</span></button>
+    <button data-nav="users" data-admin>♙ <span>Пользователи</span></button><button data-nav="audit" data-admin>≡ <span>Журнал аудита</span></button>
+    <button data-nav="sales" data-admin>◇ <span>Продажи абонементов</span></button></nav>
+    <div class="sidebar-bottom"><a href="/swagger-ui.html" data-staff target="_blank" rel="noopener">Документация API ↗</a>
+      <button id="password-button">Сменить пароль</button><button id="logout-button">Выйти из системы</button>
+      <div class="identity"><span id="avatar"></span><div><strong id="user-name"></strong><small id="user-role"></small></div></div></div>
+  </aside>
+  <main><header class="topbar"><span>Пульс <span class="muted">/</span> <span id="breadcrumb">Расписание</span></span><span class="environment">● Рабочее пространство</span></header>
+    <div id="content" tabindex="-1"></div><footer>Пульс / Запись на тренировки <span>Время тренировок — Москва · UTC+3</span></footer></main>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-header"><h2 id="modal-title"></h2><button id="modal-close" type="button" class="icon-button" aria-label="Закрыть">×</button></div><div id="modal-body"></div></dialog>
+</body></html>

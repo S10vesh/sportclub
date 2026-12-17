@@ -24,14 +24,34 @@ public class JdbcClientRepository implements ClientRepository {
             bind(s,c); s.executeUpdate();
             try (ResultSet keys = s.getGeneratedKeys()) { if (keys.next()) c.setId(keys.getLong(1)); }
             return c;
-        } catch (SQLException e) { throw new RuntimeException("Не удалось сохранить клиента",e); }
+        } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState()))
+                throw new ru.mirea.project.exception.BusinessException("Клиент с таким телефоном или email уже существует.");
+            throw new RuntimeException("Не удалось сохранить клиента",e);
+        }
     }
     private void bind(PreparedStatement s, Client c) throws SQLException {
         s.setString(1,c.getFullName()); s.setString(2,c.getPhone()); s.setString(3,c.getEmail()); s.setString(4,c.getMembershipType()); s.setBoolean(5,c.isActive());
     }
+    public Client update(Client c) {
+        try (PreparedStatement s = connection.prepareStatement("UPDATE members SET full_name=?,phone=?,email=?,membership_type=?,active=? WHERE id=?")) {
+            bind(s, c); s.setLong(6, c.getId());
+            if (s.executeUpdate() == 0)
+                throw new ru.mirea.project.exception.EntityNotFoundException("Клиент уже удалён. Обновите список.");
+            return c;
+        } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState()))
+                throw new ru.mirea.project.exception.BusinessException("Клиент с таким телефоном или email уже существует.");
+            throw new RuntimeException("Не удалось обновить клиента", e);
+        }
+    }
     public boolean deleteById(long id) {
         try (PreparedStatement s = connection.prepareStatement("DELETE FROM members WHERE id=?")) {
             s.setLong(1,id); return s.executeUpdate() > 0;
-        } catch (SQLException e) { throw new RuntimeException("Не удалось удалить клиента",e); }
+        } catch (SQLException e) {
+            if ("23503".equals(e.getSQLState()))
+                throw new ru.mirea.project.exception.BusinessException("У клиента есть записи на тренировки. Сначала удалите эти записи, затем удалите клиента.");
+            throw new RuntimeException("Не удалось удалить клиента",e);
+        }
     }
 }

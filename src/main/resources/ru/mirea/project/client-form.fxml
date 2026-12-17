@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="ru.mirea.project.controller.ClientFormController" spacing="8" prefWidth="420" styleClass="page">
+    <Label text="Данные клиента" styleClass="title"/>
+    <Label text="ФИО * (минимум два слова)"/><TextField fx:id="fullName" promptText="Иван Иванов"/>
+    <Label text="Телефон *"/><TextField fx:id="phone" promptText="+7 900 123-45-67"/>
+    <Label text="Email *"/><TextField fx:id="email" promptText="name@example.org"/>
+    <Label text="После @ — латинские буквы, точки и дефисы, без цифр." wrapText="true"/>
+    <Button fx:id="sendCode" text="Отправить код" onAction="#sendCode"/>
+    <Label text="Код подтверждения из письма"/>
+    <TextField fx:id="verificationCode" promptText="6 цифр"/>
+    <Label fx:id="verificationStatus" text="Отправьте код и введите его перед сохранением." wrapText="true" maxWidth="420"/>
+    <Label text="Абонемент *"/><ComboBox fx:id="membership" maxWidth="Infinity"/>
+    <Label text="BASIC — базовый; PREMIUM — премиум; ANNUAL — годовой" wrapText="true"/>
+    <CheckBox fx:id="active" text="Клиент активен"/>
+</VBox>

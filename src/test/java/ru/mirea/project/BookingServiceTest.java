@@ -1,14 +1,26 @@
 package ru.mirea.project;
 
-import org.junit.jupiter.api.*;
-import ru.mirea.project.exception.BusinessException;
-import ru.mirea.project.model.*;
-import ru.mirea.project.repository.*;
-import ru.mirea.project.service.BookingService;
 import java.lang.reflect.Proxy;
 import java.time.LocalDateTime;
-import java.util.*;
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import ru.mirea.project.exception.BusinessException;
+import ru.mirea.project.model.Booking;
+import ru.mirea.project.model.BookingStatistics;
+import ru.mirea.project.model.BookingStatus;
+import ru.mirea.project.model.Client;
+import ru.mirea.project.repository.BookingRepository;
+import ru.mirea.project.repository.ClientRepository;
+import ru.mirea.project.service.BookingService;
 
 class BookingServiceTest {
     private final Map<Long, Booking> data = new HashMap<>();
